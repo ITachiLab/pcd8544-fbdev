@@ -1,0 +1,71 @@
+/*
+ * Device tree overlay for PCD8544 on SPI0.0
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "brcm,bcm2835";
+
+    fragment@0 {
+        target = <&spi0>;
+        __overlay__ {
+            status = "okay";
+        };
+    };
+
+    fragment@1 {
+        target = <&spidev0>;
+        __overlay__ {
+            status = "disabled";
+        };
+    };
+
+    fragment@2 {
+        target = <&spi0>;
+        __overlay__ {
+            /* needed to avoid dtc warning */
+            #address-cells = <1>;
+            #size-cells = <0>;
+            pcd8544_spi: display@0 {
+                reg = <0>;
+                compatible = "philips,pcd8544";
+                spi-max-frequency = <1000000>;
+                pinctrl-names = "default";
+                pinctrl-0 = <&pcd8544_pins>;
+                reset-gpios = <&gpio 22 0>;
+                dc-gpios = <&gpio 23 0>;
+                backlight-gpios = <&gpio 24 0>;
+                pcd8544,refreshrate = <30>;
+                pcd8544,bias = <4>;
+                pcd8544,tempco = <0>;
+                /* pcd8544,inverse; */
+            };
+        };
+    };
+
+    fragment@3 {
+        target = <&gpio>;
+        __overlay__ {
+            pcd8544_pins: pcd8544_pins {
+                brcm,pins = <22 23 24>;
+                brcm,function = <1>;
+                brcm,pull = <0>;
+            };
+        };
+    };
+
+    __overrides__ {
+        reset_pin =     <&pcd8544_pins>,"brcm,pins:0",
+                        <&pcd8544_spi>,"reset-gpios:4";
+        dc_pin =        <&pcd8544_pins>,"brcm,pins:4",
+                        <&pcd8544_spi>,"dc-gpios:4";
+        bl_pin =        <&pcd8544_pins>,"brcm,pins:8",
+                        <&pcd8544_spi>,"backlight-gpios:4";
+        refreshrate =   <&pcd8544_spi>,"pcd8544,refreshrate:0";
+        bias =          <&pcd8544_spi>,"pcd8544,bias:0";
+        tempco =        <&pcd8544_spi>,"pcd8544,tempco:0";
+        inverse =       <&pcd8544_spi>,"pcd8544,inverse?";
+    };
+};
